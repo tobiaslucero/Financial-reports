@@ -1,52 +1,40 @@
-# Financial-reports
-Este es el ciclo completo para cada cambio.
+# Plataforma Financiera
 
-Ciclo para cada feature
+## Instalar y correr
+```
+pip install -r requirements.txt
+streamlit run Análisis_tickers.py
+```
 
-1. Sincronizá main (en la terminal de Git, parado en Financial-reports)
+## Estructura
+```
+Análisis_tickers.py        punto de entrada y menú
+core/
+  data.py                  ÚNICO acceso a datos para las vistas (caché + proveedores)
+  store.py                 base local DuckDB en data/market.duckdb
+  providers/               fuentes de datos con interfaz común
+    yahoo.py               principal (gratis)
+    fmp.py                 respaldo opcional (Financial Modeling Prep)
+  indicators.py            indicadores técnicos
+  style.py                 tema visual, tarjetas y estilo de gráficos
+views/                     una página por archivo
+.streamlit/config.toml     tema oscuro
+```
 
-bash
-git checkout main
-git pull
+## Cómo funcionan los datos
+1. La vista pide un dato a `core/data.py`.
+2. Si está guardado y vigente en DuckDB, se lee local (sin tocar Yahoo).
+3. Si venció, se pide al primer proveedor; si falla, al siguiente.
+4. Si todos fallan, se muestra lo último guardado con un aviso.
 
-2. Creá una rama para el cambio
+Vigencia (`TTL` en `core/data.py`): precios 1 h, ficha 12 h, EPS 1 día, estados 7 días.
 
-bash
-git checkout -b nombre-del-cambio
+## Activar el respaldo FMP (opcional)
+Crear `.streamlit/secrets.toml` con:
+```
+FMP_API_KEY = "tu_clave"
+```
+La clave gratis se saca en financialmodelingprep.com (sin tarjeta).
 
-3. Editá los archivos y probá en local
-
-En la otra terminal, con la app corriendo:
-
-bash
-conda activate plataforma
-streamlit run "Análisis tickers.py"
-
-Si rompiste algo, git restore nombre_del_archivo lo devuelve a como estaba en el último commit.
-
-4. Revisá qué cambiaste
-
-bash
-git status
-git diff
-
-5. Commit y push
-
-bash
-git add .
-git commit -m "descripción corta del cambio"
-git push -u origin nombre-del-cambio
-
-El -u solo hace falta en el primer push de cada rama nueva. Si volvés a pushear a la misma rama, alcanza con git push.
-
-6. Publicá desde GitHub (web)
-
-“Compare & pull request”, después “Create pull request” y “Merge pull request”. Streamlit Cloud redeploya solo en uno o dos minutos.
-
-7. Volvé a sincronizar tu compu
-
-bash
-git checkout main
-git pull
-
-Opcional, para limpiar: git branch -d nombre-del-cambio.
+## Agregar una página
+Crear `views/nueva.py` y sumar una línea en `Análisis_tickers.py`.
