@@ -4,7 +4,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from core.data import get_prices
-from core.style import COLORS, PALETTE, page_header, style_fig
+from core.style import COLORS, PALETTE, page_header, show_fig, style_fig
 
 page_header("Portfolio", "Cargá tus posiciones, seguí la cartera y mirá cómo se correlacionan.")
 
@@ -37,7 +37,7 @@ if editor_key not in ss:  # primera vez o al volver de otra sección: retomar lo
     ss["pf_base"] = ss["pf_saved"].copy()
 
 edited = st.data_editor(
-    ss["pf_base"], key=editor_key, num_rows="dynamic", use_container_width=True,
+    ss["pf_base"], key=editor_key, num_rows="dynamic",
     column_config={
         "Ticker": st.column_config.TextColumn(required=True, help="Ticker del subyacente en EE.UU. (AAPL, MSFT…)"),
         "Cantidad": st.column_config.NumberColumn(min_value=0.0, format="%g", help="Unidades que tenés: CEDEARs o acciones."),
@@ -75,6 +75,8 @@ with st.spinner("Bajando precios…"):
         st.error("No se pudieron bajar los precios (probablemente límite de Yahoo). Probá en unos minutos.")
         st.stop()
 
+if prices.attrs.get("stale"):
+    st.warning(f"Sin conexión con el proveedor para {', '.join(prices.attrs['stale'])}: se usan los últimos precios guardados.", icon="⚠️")
 prices = prices.ffill()
 missing = [t for t in pf["Ticker"] if t not in prices.columns or prices[t].dropna().empty]
 if missing:
@@ -113,7 +115,7 @@ with tab_pos:
     left, right = st.columns([3, 2])
     left.dataframe(
         pf[["Ticker", "Cantidad", "Acciones eq.", "Precio", "Valor", "P&L (USD)", "P&L (%)", "Peso (%)"]],
-        use_container_width=True, hide_index=True,
+        hide_index=True,
         column_config={
             "Cantidad": st.column_config.NumberColumn(format="%g"),
             "Acciones eq.": st.column_config.NumberColumn(format="%.4f"),
@@ -125,9 +127,10 @@ with tab_pos:
         },
     )
     donut = go.Figure(go.Pie(labels=pf["Ticker"], values=pf["Valor"], hole=0.6,
-                             marker=dict(colors=PALETTE, line=dict(color=COLORS["bg"], width=2)), textinfo="label+percent"))
+                             marker=dict(colors=PALETTE, line=dict(color=COLORS["bg"], width=2)), textinfo="label+percent", textfont=dict(color=COLORS["text"])))
     style_fig(donut, 320).update_layout(showlegend=False)
-    right.plotly_chart(donut, use_container_width=True)
+    with right:
+        show_fig(donut)
 
 with tab_corr:
     if len(pf) < 2:
@@ -136,12 +139,12 @@ with tab_corr:
         corr = returns.corr()
         heat = go.Figure(go.Heatmap(
             z=corr.values, x=corr.columns, y=corr.index, zmin=-1, zmax=1,
-            colorscale=[[0, COLORS["blue"]], [0.5, "#F0EEE6"], [1, COLORS["accent"]]],
+            colorscale=[[0, COLORS["blue"]], [0.5, COLORS["neutral"]], [1, COLORS["down"]]],
             text=np.round(corr.values, 2), texttemplate="%{text}", colorbar=dict(thickness=12),
         ))
         style_fig(heat, 480).update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)")
-        st.plotly_chart(heat, use_container_width=True)
-        pairs = corr.where(np.triu(np.ones(corr.shape, dtype=bool), k=1)).stack().sort_values(ascending=False)
+        show_fig(heat)
+        pairs = corr.where(np.triu(np.ones(corr.shape, dtype=bool), k=1)).stack().dropna().sort_values(ascending=False)
         c1, c2 = st.columns(2)
         c1.metric("Par más correlacionado", " / ".join(pairs.index[0]), f"{pairs.iloc[0]:.2f}", delta_color="off")
         c2.metric("Par menos correlacionado", " / ".join(pairs.index[-1]), f"{pairs.iloc[-1]:.2f}", delta_color="off")
@@ -157,5 +160,5 @@ with tab_perf:
     fig.add_trace(go.Scatter(x=port.index, y=port / port.iloc[0] * 100, name="Portfolio",
                              line=dict(width=3, color=COLORS["text"])))
     style_fig(fig, 460).update_yaxes(title="Base 100")
-    st.plotly_chart(fig, use_container_width=True)
+    show_fig(fig)
     st.caption("El portfolio se simula con las cantidades actuales sobre toda la ventana (no refleja cuándo compraste cada posición).")

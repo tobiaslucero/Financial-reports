@@ -22,3 +22,11 @@ def bollinger(close: pd.Series, window: int = 20, n_std: float = 2.0):
     mid = close.rolling(window).mean()
     std = close.rolling(window).std()
     return mid - n_std * std, mid, mid + n_std * std
+
+def sma(close: pd.Series, window: int) -> pd.Series:
+    return close.rolling(window).mean()
+
+
+def drawdown(close: pd.Series) -> pd.Series:
+    """Caída desde el máximo previo, en fracción (−0.25 = −25%)."""
+    return close / close.cummax() - 1
