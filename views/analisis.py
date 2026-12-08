@@ -5,7 +5,8 @@ from html import escape
 from plotly.subplots import make_subplots
 
 from core.charts import overlay_chart
-from core.data import DataUnavailable, get_fundamentals, get_history, get_info, get_statements, slice_period
+from core.data import (DataUnavailable, get_fundamentals, get_history, get_info, get_statements,
+                       provider_notice, slice_period)
 from core.fundamentals import Fundamentals
 from core.indicators import bollinger, drawdown, macd, rsi, sma
 from core.style import COLORS, STATUS, card_grid, card_html, page_header, show_fig, style_fig
@@ -128,6 +129,8 @@ with st.spinner(f"Cargando {ticker}…"):
     except DataUnavailable:
         full = pd.DataFrame()
 
+if (notice := provider_notice()):
+    st.info(notice, icon="⏸️")
 if info.get("_stale") or full.attrs.get("stale"):
     st.warning("El proveedor no respondió: se muestran los últimos datos guardados.", icon="⚠️")
 

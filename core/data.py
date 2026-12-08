@@ -11,7 +11,7 @@ import pandas as pd
 import streamlit as st
 
 from core import store
-from core.providers import DataUnavailable, get_providers
+from core.providers import DataUnavailable, get_providers, status
 
 # Cada cuánto se vuelve a pedir cada tipo de dato al proveedor
 TTL = {
@@ -156,3 +156,16 @@ def get_fundamentals(symbol: str) -> dict:
         data = {}
     data["eps"] = get_eps(symbol)
     return data
+
+
+def provider_notice() -> str | None:
+    """Mensaje para la interfaz si Yahoo está en pausa por bloqueo."""
+    st_ = status()
+    until = st_["yahoo_paused_until"]
+    if not until:
+        return None
+    if st_["fmp_enabled"]:
+        return (f"Yahoo Finance bloqueó las consultas: en pausa hasta las {until:%H:%M}. "
+                "Mientras tanto se usa Financial Modeling Prep y los datos guardados.")
+    return (f"Yahoo Finance bloqueó las consultas: en pausa hasta las {until:%H:%M}. "
+            "Se muestran los datos guardados. Configurá FMP_API_KEY para tener un respaldo.")

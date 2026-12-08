@@ -15,6 +15,10 @@ class DataUnavailable(Exception):
     """El proveedor no devolvió datos (límite de pedidos, ticker inexistente, red…)."""
 
 
+class ProviderBlocked(DataUnavailable):
+    """El proveedor bloqueó las consultas (rate limit) y está en pausa: no reintentar."""
+
+
 class Provider(Protocol):
     name: str
 

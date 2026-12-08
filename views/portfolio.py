@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from core.data import get_prices
+from core.data import get_prices, provider_notice
 from core.style import COLORS, PALETTE, page_header, show_fig, style_fig
 
 page_header("Portfolio", "Cargá tus posiciones, seguí la cartera y mirá cómo se correlacionan.")
@@ -75,6 +75,8 @@ with st.spinner("Bajando precios…"):
         st.error("No se pudieron bajar los precios (probablemente límite de Yahoo). Probá en unos minutos.")
         st.stop()
 
+if (notice := provider_notice()):
+    st.info(notice, icon="⏸️")
 if prices.attrs.get("stale"):
     st.warning(f"Sin conexión con el proveedor para {', '.join(prices.attrs['stale'])}: se usan los últimos precios guardados.", icon="⚠️")
 prices = prices.ffill()

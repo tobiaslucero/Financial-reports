@@ -1,7 +1,7 @@
 """Cadena de proveedores en orden de prioridad. Se prueba el primero y, si falla, el siguiente."""
-from .base import DataUnavailable, Provider
+from .base import DataUnavailable, Provider, ProviderBlocked
 from .fmp import FMPProvider, api_key
-from .yahoo import YahooProvider
+from .yahoo import YahooProvider, blocked_until
 
 
 def get_providers() -> list:
@@ -12,4 +12,9 @@ def get_providers() -> list:
     return chain
 
 
-__all__ = ["DataUnavailable", "Provider", "get_providers"]
+def status() -> dict:
+    """Estado de los proveedores, para mostrar en la interfaz."""
+    return {"yahoo_paused_until": blocked_until(), "fmp_enabled": bool(api_key())}
+
+
+__all__ = ["DataUnavailable", "Provider", "ProviderBlocked", "get_providers", "status"]
